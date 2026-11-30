@@ -230,7 +230,7 @@ func TestDerive(t *testing.T) {
 }
 
 func TestInRange(t *testing.T) {
-	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta)
+	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta, at("2026-11-20 10:00"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,13 +242,14 @@ func TestInRange(t *testing.T) {
 		{name: "created on first day 00:00", task: Task{CreatedAt: at("2026-11-01 00:00")}, want: true},
 		{name: "created on last day 23:59", task: Task{CreatedAt: at("2026-11-30 23:59")}, want: true},
 		{name: "created the day after", task: Task{CreatedAt: at("2026-12-01 00:00")}, want: false},
-		{name: "created before, no activity", task: Task{CreatedAt: at("2026-10-01 10:00")}, want: false},
+		{name: "created before, not started", task: Task{CreatedAt: at("2026-10-01 10:00")}, want: false},
 		{name: "completed in range", task: Task{CreatedAt: at("2026-09-01 10:00"), CompletedAt: ptr(at("2026-11-15 10:00"))}, want: true},
 		{name: "completed the day before", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-10-01 10:00")), CompletedAt: ptr(at("2026-10-31 23:59"))}, want: false},
-		{name: "started before and still open", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-09-02 10:00"))}, want: true},
-		{name: "started before, canceled during", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-09-02 10:00")), CanceledAt: ptr(at("2026-11-02 10:00"))}, want: true},
-		{name: "started after the range", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-12-02 10:00"))}, want: false},
-		{name: "spans Sep to Dec counts in Nov", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-09-02 10:00")), CompletedAt: ptr(at("2026-12-10 10:00"))}, want: true},
+		{name: "created in range, completed after", task: Task{CreatedAt: at("2026-11-10 10:00"), CompletedAt: ptr(at("2026-12-02 10:00"))}, want: false},
+		{name: "started before, still open, range holds now", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-09-02 10:00"))}, want: true},
+		{name: "started in range, canceled after", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-11-02 10:00")), CanceledAt: ptr(at("2026-12-02 10:00"))}, want: false},
+		{name: "canceled in range", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-09-02 10:00")), CanceledAt: ptr(at("2026-11-02 10:00"))}, want: true},
+		{name: "spans Sep to Dec counts only in Dec", task: Task{CreatedAt: at("2026-09-01 10:00"), StartedAt: ptr(at("2026-09-02 10:00")), CompletedAt: ptr(at("2026-12-10 10:00"))}, want: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -256,6 +257,28 @@ func TestInRange(t *testing.T) {
 				t.Errorf("InRange = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// An open, started task counts only in the range that contains now, so a past
+// week does not count it again.
+func TestInRangeOpenTaskCountsOnlyInCurrentRange(t *testing.T) {
+	task := Task{CreatedAt: at("2026-11-16 11:45"), StartedAt: ptr(at("2026-11-18 11:28"))}
+	now := at("2026-11-30 10:00")
+	for _, tt := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"2026-11-23", "2026-11-29", false},
+		{"2026-11-30", "2026-12-06", true},
+	} {
+		r, err := ParseRange(tt.from, tt.to, jakarta, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := r.InRange(&task); got != tt.want {
+			t.Errorf("week %s..%s: InRange = %v, want %v", tt.from, tt.to, got, tt.want)
+		}
 	}
 }
 
@@ -267,7 +290,7 @@ func TestParseRangeRejectsBadInput(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := ParseRange(tt.from, tt.to, jakarta); err == nil {
+			if _, err := ParseRange(tt.from, tt.to, jakarta, time.Time{}); err == nil {
 				t.Errorf("ParseRange(%q, %q) succeeded, want error", tt.from, tt.to)
 			}
 		})

@@ -23,9 +23,9 @@ Where this section and the rest of the document disagree, this section wins.
 | D1 | **Sync: fetch everything, then write** | The sync downloads the whole workspace into memory and runs `Derive` over exactly the rows it fetched. It then upserts each row with its derived columns in one pass, and **hard-deletes** rows not seen in this run. If the fetch fails, nothing is written. There is no `deleted` column and no "derive after failure" path. The only risk left is a few seconds of half-written pages during the local write, and that risk is accepted. |
 | D2 | **Initiatives cover tagged projects only** | An initiative's total, its menu entry and its missing-estimates scope use only its segment-tagged projects. An initiative appears under each segment that its in-range tagged projects carry. Tagged projects with no `[W]`/`[WS]` initiative go under "No initiative". |
 | D3 | **Production uses a dedicated Linear service account** | Its key goes in `.env`, and it should see only the relevant teams. Development may use the author's key **after rotating it**. |
-| D4 | **No untagged points on the overview** | The overview shows the untagged project count only. A static **"How to read these numbers"** note covers four points: shares are of tagged work only; points are summed across different estimate scales; past months can change after re-estimates; and a task open across several months counts in each of them, so months don't add up to a quarter. |
+| D4 | **No untagged points on the overview** | The overview shows the untagged project count only. A static **"How to read these numbers"** note covers four points: shares are of tagged work only; points are summed across different estimate scales; past months can change after re-estimates; and each task counts in one range only (see D6). |
 | D5 | **Kratos v3.0.0** | Module `github.com/go-kratos/kratos/v3`. The HTTP generator is `github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3`, pinned as a Go `tool` dependency. **The HTTP server always encodes responses with Kratos's `protojson` codec**: camelCase, zero values included. v3's default `json` codec would give snake_case and leave out zeros. |
-| D6 | **Long tasks count in every month they overlap** | The rule is unchanged, and the note under D4 discloses it. |
+| D6 | **Each task counts in one range only** (changed 2026-11-30, author's request) | A completed or canceled task counts in the range it was closed in. An open, started task counts in the range that contains now, so a past week or month never counts it again. A task not yet started counts in the range it was created in. Adjacent weeks and months add up. Until 2026-11-30 a task counted in every range it was created, completed or in progress during. |
 
 ### Added after the review (author's request, 2026-11-17)
 
@@ -396,8 +396,9 @@ because a reader who doesn't know about them will draw the wrong conclusion.
 
     Each item links to Linear, so someone can fix the tagging there.
 8.  **Date filter.**
-    *   A task counts in a range if it was created, completed or in progress
-        during that range.
+    *   A task counts in exactly one range: the one it was completed or
+        canceled in; the current one while it is in progress; or the one it
+        was created in if not started (D6).
     *   The range uses Asia/Jakarta time and defaults to 1–30 November 2026.
 9.  **Freshness.** Data is synced from Linear every night at 01:00 and every
     weekday at 17:00. A Refresh button copies the tasks changed since the last
@@ -641,7 +642,7 @@ is covered by table-driven tests built from the cases found in the real data.
 | Segment split | project effort, N segments | each segment gets effort ÷ N |
 | Effective points | task, its sub-tasks | 0 if canceled, a duplicate, or below an estimated, non-canceled task anywhere above it; otherwise the task's own estimate (0 if none) |
 | Missing estimate | task, team | no estimate, and not canceled, and the team has estimates turned on, and no estimated, non-canceled task above or below it |
-| In range | task, from, to (Asia/Jakarta, inclusive) | created in range, or completed in range, or started on or before the end and not completed or canceled before the start |
+| In range | task, from, to (Asia/Jakarta, inclusive), now | completed: completed in range; else canceled: canceled in range; else started: now is in range; else: created in range (D6) |
 | Status bucket | Linear state type | completed → Done; started → In progress; backlog, unstarted or triage → Not started; canceled or duplicate → Canceled |
 | Visible initiative | initiative name | the name starts with `[W]` or `[WS]`, ignoring case and spaces, and has none of the words in `IgnoredInitiativeKeywords`, which is "DRAFT" (not approved yet; added 2026-11-23) |
 | Initiative total | its projects | on an initiative page, the full total of each of its projects. On a segment page, each project's segment share split evenly across the shown initiatives it is listed under, so the subtotals add up to the segment total (author's decision, 2026-11-20) |

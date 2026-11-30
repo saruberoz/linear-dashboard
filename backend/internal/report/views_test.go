@@ -46,7 +46,7 @@ func fixture(t *testing.T) (*Dataset, Range) {
 			{ID: "solo", Name: "Solo", CreatedAt: nov, LabelIDs: []string{"lb2c"}, InitiativeIDs: []string{"isprint"}},
 			{ID: "loose", Name: "Loose", CreatedAt: nov},
 		}, tasks)
-	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta)
+	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta, at("2026-11-20 10:00"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestEffortPerContributorLeavesOutUnassignedEffort(t *testing.T) {
 	Derive(tasks, map[string]Team{"est": teams[0]}, map[string]Label{"lb2b": labels[0]})
 	d := NewDataset(time.Now(), teams, nil, labels, nil,
 		[]Project{{ID: "p", Name: "P", CreatedAt: nov, LabelIDs: []string{"lb2b"}}}, tasks)
-	r, _ := ParseRange("2026-11-01", "2026-11-30", jakarta)
+	r, _ := ParseRange("2026-11-01", "2026-11-30", jakarta, at("2026-11-20 10:00"))
 	for _, s := range d.Overview(r).Segments {
 		if s.Key != "B2B" {
 			continue

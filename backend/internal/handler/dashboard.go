@@ -64,7 +64,7 @@ func (h *Dashboard) prepare(from, to string, teams []string) (*report.Dataset, r
 			to = first.AddDate(0, 1, -1).Format("2006-01-02")
 		}
 	}
-	r, err := report.ParseRange(from, to, h.loc)
+	r, err := report.ParseRange(from, to, h.loc, time.Now())
 	if err != nil {
 		return nil, report.Range{}, kerrors.BadRequest(ReasonInvalidRange, err.Error())
 	}

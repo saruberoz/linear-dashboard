@@ -8,7 +8,7 @@ import (
 
 func housekeepingRange(t *testing.T) Range {
 	t.Helper()
-	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta)
+	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta, at("2026-11-20 10:00"))
 	if err != nil {
 		t.Fatal(err)
 	}

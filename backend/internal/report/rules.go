@@ -206,13 +206,16 @@ func Derive(tasks []Task, teams map[string]Team, labels map[string]Label) {
 }
 
 // Range is an inclusive date range in a time zone, stored as [start, end).
+// Now is when the report is asked for: open, started tasks count in the range
+// that contains it.
 type Range struct {
 	From, To   string
 	Start, End time.Time
+	Now        time.Time
 }
 
-// ParseRange parses "YYYY-MM-DD" bounds in loc.
-func ParseRange(from, to string, loc *time.Location) (Range, error) {
+// ParseRange parses "YYYY-MM-DD" bounds in loc, for a report asked for at now.
+func ParseRange(from, to string, loc *time.Location, now time.Time) (Range, error) {
 	f, err := time.ParseInLocation("2006-01-02", from, loc)
 	if err != nil {
 		return Range{}, fmt.Errorf("invalid from date %q: %w", from, err)
@@ -224,26 +227,26 @@ func ParseRange(from, to string, loc *time.Location) (Range, error) {
 	if t.Before(f) {
 		return Range{}, fmt.Errorf("to date %s is before from date %s", to, from)
 	}
-	return Range{From: from, To: to, Start: f, End: t.AddDate(0, 0, 1)}, nil
+	return Range{From: from, To: to, Start: f, End: t.AddDate(0, 0, 1), Now: now}, nil
 }
 
 func (r Range) contains(ts *time.Time) bool {
 	return ts != nil && !ts.Before(r.Start) && ts.Before(r.End)
 }
 
-// InRange reports whether a task counts in the range: it was created in it,
-// completed in it, or in progress during it (started before the range ends and
-// not completed or canceled before the range starts; an open task is unfinished).
+// InRange reports whether a task counts in the range. Each task counts in
+// exactly one range, so adjacent ranges add up: a completed or canceled task
+// where it was closed, an open started task in the range that contains now,
+// and a task not yet started where it was created.
 func (r Range) InRange(t *Task) bool {
-	if r.contains(&t.CreatedAt) || r.contains(t.CompletedAt) {
-		return true
+	switch {
+	case t.CompletedAt != nil:
+		return r.contains(t.CompletedAt)
+	case t.CanceledAt != nil:
+		return r.contains(t.CanceledAt)
+	case t.StartedAt != nil:
+		return r.contains(&r.Now)
+	default:
+		return r.contains(&t.CreatedAt)
 	}
-	if t.StartedAt == nil || !t.StartedAt.Before(r.End) {
-		return false
-	}
-	finished := t.CompletedAt
-	if finished == nil {
-		finished = t.CanceledAt
-	}
-	return finished == nil || !finished.Before(r.Start)
 }

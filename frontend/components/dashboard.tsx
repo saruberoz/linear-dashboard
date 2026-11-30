@@ -179,8 +179,9 @@ function HowToRead() {
             B2G / B2B NG / B2C / Internal_PARKEE label are left out.
           </li>
           <li>
-            A task open across several months counts in each of them, so monthly
-            totals don&apos;t add up to a quarter.
+            Each task counts once: in the range it was completed or canceled in,
+            in the current range while it is in progress, or in the range it was
+            created in if not started. Weeks and months add up.
           </li>
           <li>
             Past months can change when someone re-estimates, moves or deletes a

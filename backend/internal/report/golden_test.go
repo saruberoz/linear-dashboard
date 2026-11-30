@@ -41,7 +41,7 @@ func TestGoldenNovember2026(t *testing.T) {
 	}
 	Derive(f.Tasks, teams, labels)
 	d := NewDataset(time.Now(), f.Teams, f.Users, f.Labels, f.Initiatives, f.Projects, f.Tasks)
-	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta)
+	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta, at("2026-11-20 10:00"))
 	if err != nil {
 		t.Fatal(err)
 	}

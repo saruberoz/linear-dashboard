@@ -34,7 +34,7 @@ func timeFixture(t *testing.T) (*Dataset, Range) {
 	}
 	d := NewDataset(at("2026-11-22 00:00"), nil, nil, labels, nil,
 		[]Project{{ID: "p", Name: "P", CreatedAt: *day(0), LabelIDs: []string{"lb2b"}}}, tasks)
-	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta)
+	r, err := ParseRange("2026-11-01", "2026-11-30", jakarta, at("2026-11-20 10:00"))
 	if err != nil {
 		t.Fatal(err)
 	}
