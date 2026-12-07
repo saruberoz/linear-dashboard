@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,6 +40,11 @@ type DashboardSummaryRow struct {
 
 // ListDashboards returns all dashboards by name.
 func (s *Store) ListDashboards(ctx context.Context) ([]DashboardSummaryRow, error) {
+	out, err := cached(&s.cache, "dashboards", func() ([]DashboardSummaryRow, error) { return s.listDashboards(ctx) })
+	return slices.Clone(out), err
+}
+
+func (s *Store) listDashboards(ctx context.Context) ([]DashboardSummaryRow, error) {
 	rows, err := s.pool.Query(ctx, `SELECT d.id, d.name, (SELECT count(*) FROM insights i WHERE i.dashboard_id = d.id)::INT4
 	  FROM dashboards d ORDER BY d.name, d.created_at`)
 	if err != nil {
@@ -58,6 +64,7 @@ func (s *Store) ListDashboards(ctx context.Context) ([]DashboardSummaryRow, erro
 
 // CreateDashboard adds an empty dashboard.
 func (s *Store) CreateDashboard(ctx context.Context, name string) (*DashboardRow, error) {
+	defer s.cache.changed()
 	var id string
 	if err := s.pool.QueryRow(ctx, `INSERT INTO dashboards (name) VALUES ($1) RETURNING id`, name).Scan(&id); err != nil {
 		return nil, fmt.Errorf("creating dashboard: %w", err)
@@ -94,6 +101,7 @@ func (s *Store) GetDashboard(ctx context.Context, id string) (*DashboardRow, err
 
 // UpdateDashboard renames a dashboard and replaces its filters.
 func (s *Store) UpdateDashboard(ctx context.Context, id, name string, filters []byte) (*DashboardRow, error) {
+	defer s.cache.changed()
 	tag, err := s.pool.Exec(ctx, `UPDATE dashboards SET name = $2, filters = $3, updated_at = now() WHERE id = $1`, id, name, filters)
 	if err != nil {
 		return nil, fmt.Errorf("updating dashboard: %w", err)
@@ -106,6 +114,7 @@ func (s *Store) UpdateDashboard(ctx context.Context, id, name string, filters []
 
 // DeleteDashboard removes a dashboard and its insights.
 func (s *Store) DeleteDashboard(ctx context.Context, id string) error {
+	defer s.cache.changed()
 	tag, err := s.pool.Exec(ctx, `DELETE FROM dashboards WHERE id = $1`, id)
 	if err != nil {
 		return fmt.Errorf("deleting dashboard: %w", err)
@@ -118,6 +127,7 @@ func (s *Store) DeleteDashboard(ctx context.Context, id string) error {
 
 // CreateInsight appends an insight to a dashboard.
 func (s *Store) CreateInsight(ctx context.Context, dashboardID, title string, spec []byte) (*InsightRow, error) {
+	defer s.cache.changed()
 	in := &InsightRow{Title: title, Spec: spec}
 	err := s.pool.QueryRow(ctx, `INSERT INTO insights (dashboard_id, title, spec, position)
 	  SELECT $1, $2, $3, COALESCE(max(position) + 1, 0)::INT4 FROM insights WHERE dashboard_id = $1
@@ -136,6 +146,7 @@ func (s *Store) CreateInsight(ctx context.Context, dashboardID, title string, sp
 
 // UpdateInsight replaces an insight's title, spec and position.
 func (s *Store) UpdateInsight(ctx context.Context, dashboardID, id, title string, spec []byte, position int32) (*InsightRow, error) {
+	defer s.cache.changed()
 	tag, err := s.pool.Exec(ctx, `UPDATE insights SET title = $3, spec = $4, position = $5 WHERE id = $2 AND dashboard_id = $1`,
 		dashboardID, id, title, spec, position)
 	if err != nil {
@@ -152,6 +163,7 @@ func (s *Store) UpdateInsight(ctx context.Context, dashboardID, id, title string
 
 // DeleteInsight removes one insight.
 func (s *Store) DeleteInsight(ctx context.Context, dashboardID, id string) error {
+	defer s.cache.changed()
 	tag, err := s.pool.Exec(ctx, `DELETE FROM insights WHERE id = $2 AND dashboard_id = $1`, dashboardID, id)
 	if err != nil {
 		return fmt.Errorf("deleting insight: %w", err)

@@ -24,7 +24,8 @@ var migrations embed.FS
 
 // Store reads and writes the workspace copy.
 type Store struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	cache readCache
 }
 
 // Open connects to the database, retrying while it starts up, and applies migrations.
@@ -96,6 +97,7 @@ type FrozenUpdate struct {
 // Replace swaps the stored workspace for ds and records the frozen changes in
 // one transaction: readers see either the previous copy or the new one, never a mix.
 func (s *Store) Replace(ctx context.Context, ds *report.Dataset, frozen FrozenUpdate) error {
+	defer s.cache.changed()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := replaceTx(ctx, tx, ds); err != nil {
 			return err
@@ -107,6 +109,7 @@ func (s *Store) Replace(ctx context.Context, ds *report.Dataset, frozen FrozenUp
 // ApproveFrozen stores ds, the copy with the approved change applied, and marks
 // the change approved, in one transaction. ErrNotPending: it was decided already.
 func (s *Store) ApproveFrozen(ctx context.Context, ds *report.Dataset, id int64) error {
+	defer s.cache.changed()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := decide(ctx, tx, id, "approved", ""); err != nil {
 			return err
@@ -117,6 +120,7 @@ func (s *Store) ApproveFrozen(ctx context.Context, ds *report.Dataset, id int64)
 
 // RejectFrozen marks a pending change rejected, with the reason given.
 func (s *Store) RejectFrozen(ctx context.Context, id int64, reason string) error {
+	defer s.cache.changed()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return decide(ctx, tx, id, "rejected", reason) })
 }
 
@@ -222,12 +226,14 @@ func (s *Store) FrozenChanges(ctx context.Context, pending bool, limit int) ([]F
 
 // PendingCount returns how many changes wait for a decision.
 func (s *Store) PendingCount(ctx context.Context) (int, error) {
-	var n int
-	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM frozen_changes WHERE status = 'pending'`).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("counting pending changes: %w", err)
-	}
-	return n, nil
+	return cached(&s.cache, "pending", func() (int, error) {
+		var n int
+		err := s.pool.QueryRow(ctx, `SELECT count(*) FROM frozen_changes WHERE status = 'pending'`).Scan(&n)
+		if err != nil {
+			return 0, fmt.Errorf("counting pending changes: %w", err)
+		}
+		return n, nil
+	})
 }
 
 // FrozenChange returns one stored change.
@@ -454,6 +460,7 @@ type Run struct {
 
 // StartRun records a new running sync.
 func (s *Store) StartRun(ctx context.Context, trigger string) (int64, error) {
+	defer s.cache.changed()
 	var id int64
 	err := s.pool.QueryRow(ctx, `INSERT INTO sync_runs (trigger, status) VALUES ($1, 'running') RETURNING id`, trigger).Scan(&id)
 	if err != nil {
@@ -464,6 +471,7 @@ func (s *Store) StartRun(ctx context.Context, trigger string) (int64, error) {
 
 // FinishRun records the outcome of a sync.
 func (s *Store) FinishRun(ctx context.Context, id int64, status string, stats map[string]int, errText string) error {
+	defer s.cache.changed()
 	statsJSON, err := json.Marshal(stats)
 	if err != nil {
 		return fmt.Errorf("encoding sync stats: %w", err)
@@ -479,6 +487,7 @@ func (s *Store) FinishRun(ctx context.Context, id int64, status string, stats ma
 // FailAbandonedRuns marks runs left "running" by a previous process as failed.
 // Only one backend process runs syncs, so at startup none can really be running.
 func (s *Store) FailAbandonedRuns(ctx context.Context) (int64, error) {
+	defer s.cache.changed()
 	tag, err := s.pool.Exec(ctx, `UPDATE sync_runs SET status = 'failed', finished_at = now(),
 	  error = 'abandoned: the backend stopped during this sync' WHERE status = 'running'`)
 	if err != nil {
@@ -501,6 +510,15 @@ func (s *Store) LastStart(ctx context.Context, trigger string) (time.Time, bool,
 
 // LastRun returns the most recent sync, if any.
 func (s *Store) LastRun(ctx context.Context) (*Run, error) {
+	r, err := cached(&s.cache, "lastRun", func() (*Run, error) { return s.lastRun(ctx) })
+	if r == nil {
+		return nil, err
+	}
+	c := *r
+	return &c, err
+}
+
+func (s *Store) lastRun(ctx context.Context) (*Run, error) {
 	var r Run
 	var errText *string
 	err := s.pool.QueryRow(ctx, `SELECT id, trigger, status, started_at, finished_at, error FROM sync_runs
@@ -519,7 +537,15 @@ func (s *Store) LastRun(ctx context.Context) (*Run, error) {
 
 // LastSuccess returns when the last successful sync finished.
 func (s *Store) LastSuccess(ctx context.Context) (time.Time, bool, error) {
-	return s.lastSuccess(ctx)
+	type result struct {
+		t  time.Time
+		ok bool
+	}
+	r, err := cached(&s.cache, "lastSuccess", func() (result, error) {
+		t, ok, err := s.lastSuccess(ctx)
+		return result{t, ok}, err
+	})
+	return r.t, r.ok, err
 }
 
 // LastSuccessStart returns when the last successful sync started, if any:
