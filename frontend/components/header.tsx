@@ -137,6 +137,7 @@ export function DateRange({ range }: { range: Range }) {
           <Calendar
             mode="range"
             numberOfMonths={2}
+            weekStartsOn={1}
             defaultMonth={parse(range.from)}
             selected={{ from: parse(range.from), to: parse(range.to) }}
             onSelect={(r) =>
