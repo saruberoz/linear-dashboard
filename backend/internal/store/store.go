@@ -107,14 +107,16 @@ func (s *Store) Replace(ctx context.Context, ds *report.Dataset, frozen FrozenUp
 }
 
 // ApproveFrozen stores ds, the copy with the approved change applied, and marks
-// the change approved, in one transaction. ErrNotPending: it was decided already.
-func (s *Store) ApproveFrozen(ctx context.Context, ds *report.Dataset, id int64) error {
+// the change approved, in one transaction. stored must be the copy the store
+// holds now: only the rows that differ between the two are written.
+// ErrNotPending: it was decided already.
+func (s *Store) ApproveFrozen(ctx context.Context, stored, ds *report.Dataset, id int64) error {
 	defer s.cache.changed()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := decide(ctx, tx, id, "approved", ""); err != nil {
 			return err
 		}
-		return replaceTx(ctx, tx, ds)
+		return writeChanges(ctx, tx, stored, ds)
 	})
 }
 
@@ -284,30 +286,31 @@ func replaceTx(ctx context.Context, tx pgx.Tx, ds *report.Dataset) error {
 type tableCopy struct {
 	table   string
 	columns []string
+	keys    int // the first keys columns are the primary key
 	rows    [][]any
 }
 
 func copies(ds *report.Dataset) []tableCopy {
-	teams := tableCopy{table: "teams", columns: []string{"id", "key", "name", "estimation_type"}}
+	teams := tableCopy{table: "teams", keys: 1, columns: []string{"id", "key", "name", "estimation_type"}}
 	for _, t := range ds.Teams {
 		teams.rows = append(teams.rows, []any{t.ID, t.Key, t.Name, t.EstimationType})
 	}
-	users := tableCopy{table: "users", columns: []string{"id", "name", "display_name", "active"}}
+	users := tableCopy{table: "users", keys: 1, columns: []string{"id", "name", "display_name", "active"}}
 	for _, u := range ds.Users {
 		users.rows = append(users.rows, []any{u.ID, u.Name, u.DisplayName, u.Active})
 	}
-	labels := tableCopy{table: "labels", columns: []string{"id", "kind", "name", "group_name"}}
+	labels := tableCopy{table: "labels", keys: 1, columns: []string{"id", "kind", "name", "group_name"}}
 	for _, l := range ds.Labels {
 		labels.rows = append(labels.rows, []any{l.ID, l.Kind, l.Name, nullString(l.Group)})
 	}
-	inis := tableCopy{table: "initiatives", columns: []string{"id", "name", "status", "url", "created_at", "is_visible", "target_date"}}
+	inis := tableCopy{table: "initiatives", keys: 1, columns: []string{"id", "name", "status", "url", "created_at", "is_visible", "target_date"}}
 	for _, i := range ds.Initiatives {
 		inis.rows = append(inis.rows, []any{i.ID, i.Name, i.Status, i.URL, i.CreatedAt, i.Visible, nullString(i.TargetDate)})
 	}
-	projects := tableCopy{table: "projects", columns: []string{"id", "name", "state", "url", "created_at", "segments", "start_date", "target_date"}}
-	plabels := tableCopy{table: "project_labels", columns: []string{"project_id", "label_id"}}
-	links := tableCopy{table: "initiative_projects", columns: []string{"initiative_id", "project_id"}}
-	pteams := tableCopy{table: "project_teams", columns: []string{"project_id", "team_id"}}
+	projects := tableCopy{table: "projects", keys: 1, columns: []string{"id", "name", "state", "url", "created_at", "segments", "start_date", "target_date"}}
+	plabels := tableCopy{table: "project_labels", keys: 2, columns: []string{"project_id", "label_id"}}
+	links := tableCopy{table: "initiative_projects", keys: 2, columns: []string{"initiative_id", "project_id"}}
+	pteams := tableCopy{table: "project_teams", keys: 2, columns: []string{"project_id", "team_id"}}
 	for _, p := range ds.Projects {
 		projects.rows = append(projects.rows, []any{p.ID, p.Name, p.State, p.URL, p.CreatedAt, nonNil(p.Segments),
 			nullString(p.StartDate), nullString(p.TargetDate)})
@@ -321,11 +324,11 @@ func copies(ds *report.Dataset) []tableCopy {
 			pteams.rows = append(pteams.rows, []any{p.ID, t})
 		}
 	}
-	issues := tableCopy{table: "issues", columns: []string{"id", "identifier", "title", "url", "team_id", "project_id",
+	issues := tableCopy{table: "issues", keys: 1, columns: []string{"id", "identifier", "title", "url", "team_id", "project_id",
 		"parent_id", "assignee_id", "estimate", "priority", "state_name", "state_type", "created_at", "started_at",
 		"completed_at", "canceled_at", "archived_at", "effective_pts", "has_estimated_ancestor",
 		"is_missing_estimate", "task_segments", "started_triage_at", "triaged_at"}}
-	ilabels := tableCopy{table: "issue_labels", columns: []string{"issue_id", "label_id"}}
+	ilabels := tableCopy{table: "issue_labels", keys: 2, columns: []string{"issue_id", "label_id"}}
 	for i := range ds.Tasks {
 		t := &ds.Tasks[i]
 		issues.rows = append(issues.rows, []any{t.ID, t.Identifier, t.Title, t.URL, t.TeamID,

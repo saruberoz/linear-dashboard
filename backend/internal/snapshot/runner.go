@@ -266,7 +266,7 @@ func (r *Runner) Approve(ctx context.Context, id int64) error {
 	if err != nil {
 		return err
 	}
-	if err := r.store.ApproveFrozen(ctx, ds, id); err != nil {
+	if err := r.store.ApproveFrozen(ctx, current, ds, id); err != nil {
 		return err
 	}
 	r.current.Store(ds)
