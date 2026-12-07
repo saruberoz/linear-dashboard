@@ -105,7 +105,8 @@ export function PendingChanges({ rows }: { rows: T.FrozenChange[] }) {
       return next
     })
 
-  // The server decides one change at a time, so a batch goes in order.
+  // Approvals go in one request and are saved together. Each reject undoes the
+  // change in Linear, so rejects go one at a time, in order.
   const decide = async (
     changes: T.FrozenChange[],
     action: Action,
@@ -113,28 +114,51 @@ export function PendingChanges({ rows }: { rows: T.FrozenChange[] }) {
   ) => {
     const [doing, done] = ACTION_LABEL[action]
     const failed: string[] = []
+    const why = (e: unknown) =>
+      e instanceof BackendError
+        ? e.body.message
+        : "could not reach the dashboard"
     setNotice("")
-    for (const [i, c] of changes.entries()) {
+    if (action === "approve") {
       setBusy(
         changes.length > 1
-          ? `${doing} ${i + 1} of ${changes.length}`
-          : `${c.id}:${action}`
+          ? `${doing} ${changes.length}`
+          : `${changes[0].id}:${action}`
       )
       try {
-        await clientFetch(
-          `frozen-changes/${c.id}/${action}`,
+        const res = await clientFetch<T.ApproveFrozenChangesResponse>(
+          "frozen-changes/approve",
           {},
-          { method: "POST", body: JSON.stringify(body) }
+          {
+            method: "POST",
+            body: JSON.stringify({ ids: changes.map((c) => c.id) }),
+          }
         )
-        toggle(c.id, false)
+        const left = new Map((res.failed ?? []).map((f) => [f.id, f.message]))
+        for (const c of changes) {
+          if (left.has(c.id)) failed.push(`${name(c)}: ${left.get(c.id)}`)
+          else toggle(c.id, false)
+        }
       } catch (e) {
-        failed.push(
-          `${name(c)}: ${
-            e instanceof BackendError
-              ? e.body.message
-              : "could not reach the dashboard"
-          }`
+        failed.push(why(e))
+      }
+    } else {
+      for (const [i, c] of changes.entries()) {
+        setBusy(
+          changes.length > 1
+            ? `${doing} ${i + 1} of ${changes.length}`
+            : `${c.id}:${action}`
         )
+        try {
+          await clientFetch(
+            `frozen-changes/${c.id}/${action}`,
+            {},
+            { method: "POST", body: JSON.stringify(body) }
+          )
+          toggle(c.id, false)
+        } catch (e) {
+          failed.push(`${name(c)}: ${why(e)}`)
+        }
       }
     }
     if (failed.length)

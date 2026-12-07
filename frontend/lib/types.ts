@@ -396,3 +396,8 @@ export interface FrozenChangesResponse {
   pending?: FrozenChange[]
   decided?: FrozenChange[]
 }
+
+export interface ApproveFrozenChangesResponse {
+  changes?: FrozenChangesResponse
+  failed?: { id: string; reason: string; message: string }[]
+}

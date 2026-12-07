@@ -169,6 +169,27 @@ func TestWithChangeAppliesAnApprovedChange(t *testing.T) {
 	}
 }
 
+func TestWithChangesAppliesTheOnesThatFit(t *testing.T) {
+	prev := frozenPrev()
+	got, errs := prev.WithChanges([]FrozenChange{
+		{Kind: ChangeEstimate, TaskID: "done-task", Old: "3", New: "5"},
+		{Kind: ChangeEstimate, TaskID: "gone", New: "1"},
+		{Kind: ChangeProject, TaskID: "open-in-done-proj", Old: "done-proj", New: "other-proj"},
+	})
+	if errs[0] != nil || errs[2] != nil || !errors.Is(errs[1], ErrChangeTarget) {
+		t.Fatalf("errs = %v, want only the missing task to fail", errs)
+	}
+	if tk := got.taskByID["done-task"]; *tk.Estimate != 5 || tk.EffectivePts != 5 {
+		t.Errorf("estimate = %v (counted %v), want 5 counted", *tk.Estimate, tk.EffectivePts)
+	}
+	if tk := got.taskByID["open-in-done-proj"]; tk.ProjectID != "other-proj" {
+		t.Errorf("project = %q, want other-proj", tk.ProjectID)
+	}
+	if tk := prev.taskByID["done-task"]; *tk.Estimate != 3 {
+		t.Errorf("approving changed the previous copy to %v", *tk.Estimate)
+	}
+}
+
 func TestRevertNoteExplainsTheUndo(t *testing.T) {
 	d := frozenPrev()
 	tests := []struct {

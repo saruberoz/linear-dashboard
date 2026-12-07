@@ -4301,6 +4301,162 @@ func (x *ApproveFrozenChangeResponse) GetChanges() *ListFrozenChangesResponse {
 	return nil
 }
 
+type ApproveFrozenChangesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ids           []int64                `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApproveFrozenChangesRequest) Reset() {
+	*x = ApproveFrozenChangesRequest{}
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApproveFrozenChangesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApproveFrozenChangesRequest) ProtoMessage() {}
+
+func (x *ApproveFrozenChangesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApproveFrozenChangesRequest.ProtoReflect.Descriptor instead.
+func (*ApproveFrozenChangesRequest) Descriptor() ([]byte, []int) {
+	return file_dashboard_v1_dashboard_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *ApproveFrozenChangesRequest) GetIds() []int64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+type FrozenChangeFailure struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"` // an error reason, e.g. CHANGE_DECIDED
+	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FrozenChangeFailure) Reset() {
+	*x = FrozenChangeFailure{}
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FrozenChangeFailure) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FrozenChangeFailure) ProtoMessage() {}
+
+func (x *FrozenChangeFailure) ProtoReflect() protoreflect.Message {
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FrozenChangeFailure.ProtoReflect.Descriptor instead.
+func (*FrozenChangeFailure) Descriptor() ([]byte, []int) {
+	return file_dashboard_v1_dashboard_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *FrozenChangeFailure) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *FrozenChangeFailure) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *FrozenChangeFailure) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type ApproveFrozenChangesResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Changes       *ListFrozenChangesResponse `protobuf:"bytes,1,opt,name=changes,proto3" json:"changes,omitempty"`
+	Failed        []*FrozenChangeFailure     `protobuf:"bytes,2,rep,name=failed,proto3" json:"failed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApproveFrozenChangesResponse) Reset() {
+	*x = ApproveFrozenChangesResponse{}
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApproveFrozenChangesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApproveFrozenChangesResponse) ProtoMessage() {}
+
+func (x *ApproveFrozenChangesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApproveFrozenChangesResponse.ProtoReflect.Descriptor instead.
+func (*ApproveFrozenChangesResponse) Descriptor() ([]byte, []int) {
+	return file_dashboard_v1_dashboard_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *ApproveFrozenChangesResponse) GetChanges() *ListFrozenChangesResponse {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
+func (x *ApproveFrozenChangesResponse) GetFailed() []*FrozenChangeFailure {
+	if x != nil {
+		return x.Failed
+	}
+	return nil
+}
+
 type RejectFrozenChangeResponse struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
 	Changes       *ListFrozenChangesResponse `protobuf:"bytes,1,opt,name=changes,proto3" json:"changes,omitempty"`
@@ -4310,7 +4466,7 @@ type RejectFrozenChangeResponse struct {
 
 func (x *RejectFrozenChangeResponse) Reset() {
 	*x = RejectFrozenChangeResponse{}
-	mi := &file_dashboard_v1_dashboard_proto_msgTypes[62]
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4322,7 +4478,7 @@ func (x *RejectFrozenChangeResponse) String() string {
 func (*RejectFrozenChangeResponse) ProtoMessage() {}
 
 func (x *RejectFrozenChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_dashboard_v1_dashboard_proto_msgTypes[62]
+	mi := &file_dashboard_v1_dashboard_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4335,7 +4491,7 @@ func (x *RejectFrozenChangeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectFrozenChangeResponse.ProtoReflect.Descriptor instead.
 func (*RejectFrozenChangeResponse) Descriptor() ([]byte, []int) {
-	return file_dashboard_v1_dashboard_proto_rawDescGZIP(), []int{62}
+	return file_dashboard_v1_dashboard_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *RejectFrozenChangeResponse) GetChanges() *ListFrozenChangesResponse {
@@ -4703,7 +4859,16 @@ const file_dashboard_v1_dashboard_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"`\n" +
 	"\x1bApproveFrozenChangeResponse\x12A\n" +
-	"\achanges\x18\x01 \x01(\v2'.dashboard.v1.ListFrozenChangesResponseR\achanges\"_\n" +
+	"\achanges\x18\x01 \x01(\v2'.dashboard.v1.ListFrozenChangesResponseR\achanges\"/\n" +
+	"\x1bApproveFrozenChangesRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x03R\x03ids\"W\n" +
+	"\x13FrozenChangeFailure\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"\x9c\x01\n" +
+	"\x1cApproveFrozenChangesResponse\x12A\n" +
+	"\achanges\x18\x01 \x01(\v2'.dashboard.v1.ListFrozenChangesResponseR\achanges\x129\n" +
+	"\x06failed\x18\x02 \x03(\v2!.dashboard.v1.FrozenChangeFailureR\x06failed\"_\n" +
 	"\x1aRejectFrozenChangeResponse\x12A\n" +
 	"\achanges\x18\x01 \x01(\v2'.dashboard.v1.ListFrozenChangesResponseR\achanges2\x89\x10\n" +
 	"\x10DashboardService\x12X\n" +
@@ -4724,10 +4889,11 @@ const file_dashboard_v1_dashboard_proto_rawDesc = "" +
 	"\x17ListTasksWithoutProject\x12,.dashboard.v1.ListTasksWithoutProjectRequest\x1a-.dashboard.v1.ListTasksWithoutProjectResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/tasks-without-project\x12\x88\x01\n" +
 	"\x13ListMissingTimeline\x12(.dashboard.v1.ListMissingTimelineRequest\x1a).dashboard.v1.ListMissingTimelineResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/missing-timeline\x12\x88\x01\n" +
 	"\x13ListUnassignedTasks\x12(.dashboard.v1.ListUnassignedTasksRequest\x1a).dashboard.v1.ListUnassignedTasksResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/unassigned-tasks\x12\x9d\x01\n" +
-	"\x18ListProjectsWithoutTasks\x12-.dashboard.v1.ListProjectsWithoutTasksRequest\x1a..dashboard.v1.ListProjectsWithoutTasksResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/projects-without-tasks2\xc0\x03\n" +
+	"\x18ListProjectsWithoutTasks\x12-.dashboard.v1.ListProjectsWithoutTasksRequest\x1a..dashboard.v1.ListProjectsWithoutTasksResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/projects-without-tasks2\xd7\x04\n" +
 	"\rFreezeService\x12\x80\x01\n" +
 	"\x11ListFrozenChanges\x12&.dashboard.v1.ListFrozenChangesRequest\x1a'.dashboard.v1.ListFrozenChangesResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/frozen-changes\x12\x96\x01\n" +
-	"\x13ApproveFrozenChange\x12(.dashboard.v1.ApproveFrozenChangeRequest\x1a).dashboard.v1.ApproveFrozenChangeResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/frozen-changes/{id}/approve\x12\x92\x01\n" +
+	"\x13ApproveFrozenChange\x12(.dashboard.v1.ApproveFrozenChangeRequest\x1a).dashboard.v1.ApproveFrozenChangeResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/frozen-changes/{id}/approve\x12\x94\x01\n" +
+	"\x14ApproveFrozenChanges\x12).dashboard.v1.ApproveFrozenChangesRequest\x1a*.dashboard.v1.ApproveFrozenChangesResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/frozen-changes/approve\x12\x92\x01\n" +
 	"\x12RejectFrozenChange\x12'.dashboard.v1.RejectFrozenChangeRequest\x1a(.dashboard.v1.RejectFrozenChangeResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/frozen-changes/{id}/reject2\xdc\x01\n" +
 	"\vSyncService\x12a\n" +
 	"\tStartSync\x12\x1e.dashboard.v1.StartSyncRequest\x1a\x1f.dashboard.v1.StartSyncResponse\"\x13\x82\xd3\xe4\x93\x02\r:\x01*\"\b/v1/sync\x12j\n" +
@@ -4747,7 +4913,7 @@ func file_dashboard_v1_dashboard_proto_rawDescGZIP() []byte {
 	return file_dashboard_v1_dashboard_proto_rawDescData
 }
 
-var file_dashboard_v1_dashboard_proto_msgTypes = make([]protoimpl.MessageInfo, 64)
+var file_dashboard_v1_dashboard_proto_msgTypes = make([]protoimpl.MessageInfo, 67)
 var file_dashboard_v1_dashboard_proto_goTypes = []any{
 	(*SyncInfo)(nil),                               // 0: dashboard.v1.SyncInfo
 	(*StatusSplit)(nil),                            // 1: dashboard.v1.StatusSplit
@@ -4811,11 +4977,14 @@ var file_dashboard_v1_dashboard_proto_goTypes = []any{
 	(*ApproveFrozenChangeRequest)(nil),             // 59: dashboard.v1.ApproveFrozenChangeRequest
 	(*RejectFrozenChangeRequest)(nil),              // 60: dashboard.v1.RejectFrozenChangeRequest
 	(*ApproveFrozenChangeResponse)(nil),            // 61: dashboard.v1.ApproveFrozenChangeResponse
-	(*RejectFrozenChangeResponse)(nil),             // 62: dashboard.v1.RejectFrozenChangeResponse
-	nil,                                            // 63: dashboard.v1.ContributorRow.CellsEntry
+	(*ApproveFrozenChangesRequest)(nil),            // 62: dashboard.v1.ApproveFrozenChangesRequest
+	(*FrozenChangeFailure)(nil),                    // 63: dashboard.v1.FrozenChangeFailure
+	(*ApproveFrozenChangesResponse)(nil),           // 64: dashboard.v1.ApproveFrozenChangesResponse
+	(*RejectFrozenChangeResponse)(nil),             // 65: dashboard.v1.RejectFrozenChangeResponse
+	nil,                                            // 66: dashboard.v1.ContributorRow.CellsEntry
 }
 var file_dashboard_v1_dashboard_proto_depIdxs = []int32{
-	63, // 0: dashboard.v1.ContributorRow.cells:type_name -> dashboard.v1.ContributorRow.CellsEntry
+	66, // 0: dashboard.v1.ContributorRow.cells:type_name -> dashboard.v1.ContributorRow.CellsEntry
 	5,  // 1: dashboard.v1.ContributorRow.teams:type_name -> dashboard.v1.ContributorTeam
 	2,  // 2: dashboard.v1.ContributorTable.columns:type_name -> dashboard.v1.Breakdown
 	4,  // 3: dashboard.v1.ContributorTable.rows:type_name -> dashboard.v1.ContributorRow
@@ -4861,53 +5030,57 @@ var file_dashboard_v1_dashboard_proto_depIdxs = []int32{
 	56, // 43: dashboard.v1.ListFrozenChangesResponse.pending:type_name -> dashboard.v1.FrozenChange
 	56, // 44: dashboard.v1.ListFrozenChangesResponse.decided:type_name -> dashboard.v1.FrozenChange
 	58, // 45: dashboard.v1.ApproveFrozenChangeResponse.changes:type_name -> dashboard.v1.ListFrozenChangesResponse
-	58, // 46: dashboard.v1.RejectFrozenChangeResponse.changes:type_name -> dashboard.v1.ListFrozenChangesResponse
-	3,  // 47: dashboard.v1.ContributorRow.CellsEntry.value:type_name -> dashboard.v1.ContributorCell
-	11, // 48: dashboard.v1.DashboardService.GetMenu:input_type -> dashboard.v1.GetMenuRequest
-	17, // 49: dashboard.v1.DashboardService.GetOverview:input_type -> dashboard.v1.GetOverviewRequest
-	21, // 50: dashboard.v1.DashboardService.GetSegment:input_type -> dashboard.v1.GetSegmentRequest
-	24, // 51: dashboard.v1.DashboardService.GetInitiative:input_type -> dashboard.v1.GetInitiativeRequest
-	26, // 52: dashboard.v1.DashboardService.GetProject:input_type -> dashboard.v1.GetProjectRequest
-	28, // 53: dashboard.v1.DashboardService.ListTasks:input_type -> dashboard.v1.ListTasksRequest
-	30, // 54: dashboard.v1.DashboardService.ListMissingEstimates:input_type -> dashboard.v1.ListMissingEstimatesRequest
-	33, // 55: dashboard.v1.DashboardService.ListSegmentLabelWarnings:input_type -> dashboard.v1.ListSegmentLabelWarningsRequest
-	36, // 56: dashboard.v1.DashboardService.ListUntaggedProjects:input_type -> dashboard.v1.ListUntaggedProjectsRequest
-	38, // 57: dashboard.v1.DashboardService.ListProjectsWithoutInitiative:input_type -> dashboard.v1.ListProjectsWithoutInitiativeRequest
-	40, // 58: dashboard.v1.DashboardService.ListInitiativesWithoutProjects:input_type -> dashboard.v1.ListInitiativesWithoutProjectsRequest
-	43, // 59: dashboard.v1.DashboardService.ListTasksWithoutProject:input_type -> dashboard.v1.ListTasksWithoutProjectRequest
-	47, // 60: dashboard.v1.DashboardService.ListMissingTimeline:input_type -> dashboard.v1.ListMissingTimelineRequest
-	45, // 61: dashboard.v1.DashboardService.ListUnassignedTasks:input_type -> dashboard.v1.ListUnassignedTasksRequest
-	50, // 62: dashboard.v1.DashboardService.ListProjectsWithoutTasks:input_type -> dashboard.v1.ListProjectsWithoutTasksRequest
-	57, // 63: dashboard.v1.FreezeService.ListFrozenChanges:input_type -> dashboard.v1.ListFrozenChangesRequest
-	59, // 64: dashboard.v1.FreezeService.ApproveFrozenChange:input_type -> dashboard.v1.ApproveFrozenChangeRequest
-	60, // 65: dashboard.v1.FreezeService.RejectFrozenChange:input_type -> dashboard.v1.RejectFrozenChangeRequest
-	52, // 66: dashboard.v1.SyncService.StartSync:input_type -> dashboard.v1.StartSyncRequest
-	54, // 67: dashboard.v1.SyncService.GetSyncStatus:input_type -> dashboard.v1.GetSyncStatusRequest
-	15, // 68: dashboard.v1.DashboardService.GetMenu:output_type -> dashboard.v1.GetMenuResponse
-	20, // 69: dashboard.v1.DashboardService.GetOverview:output_type -> dashboard.v1.GetOverviewResponse
-	23, // 70: dashboard.v1.DashboardService.GetSegment:output_type -> dashboard.v1.GetSegmentResponse
-	25, // 71: dashboard.v1.DashboardService.GetInitiative:output_type -> dashboard.v1.GetInitiativeResponse
-	27, // 72: dashboard.v1.DashboardService.GetProject:output_type -> dashboard.v1.GetProjectResponse
-	29, // 73: dashboard.v1.DashboardService.ListTasks:output_type -> dashboard.v1.ListTasksResponse
-	32, // 74: dashboard.v1.DashboardService.ListMissingEstimates:output_type -> dashboard.v1.ListMissingEstimatesResponse
-	35, // 75: dashboard.v1.DashboardService.ListSegmentLabelWarnings:output_type -> dashboard.v1.ListSegmentLabelWarningsResponse
-	37, // 76: dashboard.v1.DashboardService.ListUntaggedProjects:output_type -> dashboard.v1.ListUntaggedProjectsResponse
-	39, // 77: dashboard.v1.DashboardService.ListProjectsWithoutInitiative:output_type -> dashboard.v1.ListProjectsWithoutInitiativeResponse
-	42, // 78: dashboard.v1.DashboardService.ListInitiativesWithoutProjects:output_type -> dashboard.v1.ListInitiativesWithoutProjectsResponse
-	44, // 79: dashboard.v1.DashboardService.ListTasksWithoutProject:output_type -> dashboard.v1.ListTasksWithoutProjectResponse
-	49, // 80: dashboard.v1.DashboardService.ListMissingTimeline:output_type -> dashboard.v1.ListMissingTimelineResponse
-	46, // 81: dashboard.v1.DashboardService.ListUnassignedTasks:output_type -> dashboard.v1.ListUnassignedTasksResponse
-	51, // 82: dashboard.v1.DashboardService.ListProjectsWithoutTasks:output_type -> dashboard.v1.ListProjectsWithoutTasksResponse
-	58, // 83: dashboard.v1.FreezeService.ListFrozenChanges:output_type -> dashboard.v1.ListFrozenChangesResponse
-	61, // 84: dashboard.v1.FreezeService.ApproveFrozenChange:output_type -> dashboard.v1.ApproveFrozenChangeResponse
-	62, // 85: dashboard.v1.FreezeService.RejectFrozenChange:output_type -> dashboard.v1.RejectFrozenChangeResponse
-	53, // 86: dashboard.v1.SyncService.StartSync:output_type -> dashboard.v1.StartSyncResponse
-	55, // 87: dashboard.v1.SyncService.GetSyncStatus:output_type -> dashboard.v1.GetSyncStatusResponse
-	68, // [68:88] is the sub-list for method output_type
-	48, // [48:68] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	58, // 46: dashboard.v1.ApproveFrozenChangesResponse.changes:type_name -> dashboard.v1.ListFrozenChangesResponse
+	63, // 47: dashboard.v1.ApproveFrozenChangesResponse.failed:type_name -> dashboard.v1.FrozenChangeFailure
+	58, // 48: dashboard.v1.RejectFrozenChangeResponse.changes:type_name -> dashboard.v1.ListFrozenChangesResponse
+	3,  // 49: dashboard.v1.ContributorRow.CellsEntry.value:type_name -> dashboard.v1.ContributorCell
+	11, // 50: dashboard.v1.DashboardService.GetMenu:input_type -> dashboard.v1.GetMenuRequest
+	17, // 51: dashboard.v1.DashboardService.GetOverview:input_type -> dashboard.v1.GetOverviewRequest
+	21, // 52: dashboard.v1.DashboardService.GetSegment:input_type -> dashboard.v1.GetSegmentRequest
+	24, // 53: dashboard.v1.DashboardService.GetInitiative:input_type -> dashboard.v1.GetInitiativeRequest
+	26, // 54: dashboard.v1.DashboardService.GetProject:input_type -> dashboard.v1.GetProjectRequest
+	28, // 55: dashboard.v1.DashboardService.ListTasks:input_type -> dashboard.v1.ListTasksRequest
+	30, // 56: dashboard.v1.DashboardService.ListMissingEstimates:input_type -> dashboard.v1.ListMissingEstimatesRequest
+	33, // 57: dashboard.v1.DashboardService.ListSegmentLabelWarnings:input_type -> dashboard.v1.ListSegmentLabelWarningsRequest
+	36, // 58: dashboard.v1.DashboardService.ListUntaggedProjects:input_type -> dashboard.v1.ListUntaggedProjectsRequest
+	38, // 59: dashboard.v1.DashboardService.ListProjectsWithoutInitiative:input_type -> dashboard.v1.ListProjectsWithoutInitiativeRequest
+	40, // 60: dashboard.v1.DashboardService.ListInitiativesWithoutProjects:input_type -> dashboard.v1.ListInitiativesWithoutProjectsRequest
+	43, // 61: dashboard.v1.DashboardService.ListTasksWithoutProject:input_type -> dashboard.v1.ListTasksWithoutProjectRequest
+	47, // 62: dashboard.v1.DashboardService.ListMissingTimeline:input_type -> dashboard.v1.ListMissingTimelineRequest
+	45, // 63: dashboard.v1.DashboardService.ListUnassignedTasks:input_type -> dashboard.v1.ListUnassignedTasksRequest
+	50, // 64: dashboard.v1.DashboardService.ListProjectsWithoutTasks:input_type -> dashboard.v1.ListProjectsWithoutTasksRequest
+	57, // 65: dashboard.v1.FreezeService.ListFrozenChanges:input_type -> dashboard.v1.ListFrozenChangesRequest
+	59, // 66: dashboard.v1.FreezeService.ApproveFrozenChange:input_type -> dashboard.v1.ApproveFrozenChangeRequest
+	62, // 67: dashboard.v1.FreezeService.ApproveFrozenChanges:input_type -> dashboard.v1.ApproveFrozenChangesRequest
+	60, // 68: dashboard.v1.FreezeService.RejectFrozenChange:input_type -> dashboard.v1.RejectFrozenChangeRequest
+	52, // 69: dashboard.v1.SyncService.StartSync:input_type -> dashboard.v1.StartSyncRequest
+	54, // 70: dashboard.v1.SyncService.GetSyncStatus:input_type -> dashboard.v1.GetSyncStatusRequest
+	15, // 71: dashboard.v1.DashboardService.GetMenu:output_type -> dashboard.v1.GetMenuResponse
+	20, // 72: dashboard.v1.DashboardService.GetOverview:output_type -> dashboard.v1.GetOverviewResponse
+	23, // 73: dashboard.v1.DashboardService.GetSegment:output_type -> dashboard.v1.GetSegmentResponse
+	25, // 74: dashboard.v1.DashboardService.GetInitiative:output_type -> dashboard.v1.GetInitiativeResponse
+	27, // 75: dashboard.v1.DashboardService.GetProject:output_type -> dashboard.v1.GetProjectResponse
+	29, // 76: dashboard.v1.DashboardService.ListTasks:output_type -> dashboard.v1.ListTasksResponse
+	32, // 77: dashboard.v1.DashboardService.ListMissingEstimates:output_type -> dashboard.v1.ListMissingEstimatesResponse
+	35, // 78: dashboard.v1.DashboardService.ListSegmentLabelWarnings:output_type -> dashboard.v1.ListSegmentLabelWarningsResponse
+	37, // 79: dashboard.v1.DashboardService.ListUntaggedProjects:output_type -> dashboard.v1.ListUntaggedProjectsResponse
+	39, // 80: dashboard.v1.DashboardService.ListProjectsWithoutInitiative:output_type -> dashboard.v1.ListProjectsWithoutInitiativeResponse
+	42, // 81: dashboard.v1.DashboardService.ListInitiativesWithoutProjects:output_type -> dashboard.v1.ListInitiativesWithoutProjectsResponse
+	44, // 82: dashboard.v1.DashboardService.ListTasksWithoutProject:output_type -> dashboard.v1.ListTasksWithoutProjectResponse
+	49, // 83: dashboard.v1.DashboardService.ListMissingTimeline:output_type -> dashboard.v1.ListMissingTimelineResponse
+	46, // 84: dashboard.v1.DashboardService.ListUnassignedTasks:output_type -> dashboard.v1.ListUnassignedTasksResponse
+	51, // 85: dashboard.v1.DashboardService.ListProjectsWithoutTasks:output_type -> dashboard.v1.ListProjectsWithoutTasksResponse
+	58, // 86: dashboard.v1.FreezeService.ListFrozenChanges:output_type -> dashboard.v1.ListFrozenChangesResponse
+	61, // 87: dashboard.v1.FreezeService.ApproveFrozenChange:output_type -> dashboard.v1.ApproveFrozenChangeResponse
+	64, // 88: dashboard.v1.FreezeService.ApproveFrozenChanges:output_type -> dashboard.v1.ApproveFrozenChangesResponse
+	65, // 89: dashboard.v1.FreezeService.RejectFrozenChange:output_type -> dashboard.v1.RejectFrozenChangeResponse
+	53, // 90: dashboard.v1.SyncService.StartSync:output_type -> dashboard.v1.StartSyncResponse
+	55, // 91: dashboard.v1.SyncService.GetSyncStatus:output_type -> dashboard.v1.GetSyncStatusResponse
+	71, // [71:92] is the sub-list for method output_type
+	50, // [50:71] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_dashboard_v1_dashboard_proto_init() }
@@ -4921,7 +5094,7 @@ func file_dashboard_v1_dashboard_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dashboard_v1_dashboard_proto_rawDesc), len(file_dashboard_v1_dashboard_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   64,
+			NumMessages:   67,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

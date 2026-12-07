@@ -253,26 +253,54 @@ func (r *Runner) run(ctx context.Context, trigger string) (map[string]int, error
 	return stats, nil
 }
 
-// Approve accepts a pending change: the dashboard takes Linear's new value and
-// recounts. It refuses while a sync runs.
-func (r *Runner) Approve(ctx context.Context, id int64) error {
+// Approve accepts pending changes: the dashboard takes Linear's new values and
+// recounts once. The ones that apply are saved in one step, and failed says why
+// each of the others was left pending. err is for the whole call, such as a
+// running sync (Approve refuses while one runs); then nothing was approved.
+func (r *Runner) Approve(ctx context.Context, ids ...int64) (failed map[int64]error, err error) {
 	if !r.mu.TryLock() {
-		return ErrRunning
+		return nil, ErrRunning
 	}
 	defer r.mu.Unlock()
-	c, current, err := r.pending(ctx, id)
-	if err != nil {
-		return err
+	current := r.Dataset()
+	if current == nil {
+		return nil, errors.New("snapshot: no data yet")
 	}
-	ds, err := current.WithChange(c.FrozenChange)
-	if err != nil {
-		return err
+	failed = map[int64]error{}
+	var found []int64
+	var changes []report.FrozenChange
+	for _, id := range ids {
+		if slices.Contains(found, id) {
+			continue
+		}
+		c, _, err := r.pending(ctx, id)
+		if err != nil {
+			failed[id] = err
+			continue
+		}
+		found = append(found, id)
+		changes = append(changes, c.FrozenChange)
 	}
-	if err := r.store.ApproveFrozen(ctx, current, ds, id); err != nil {
-		return err
+	if len(changes) == 0 {
+		return failed, nil
+	}
+	ds, errs := current.WithChanges(changes)
+	var approved []int64
+	for i, id := range found {
+		if errs[i] != nil {
+			failed[id] = errs[i]
+		} else {
+			approved = append(approved, id)
+		}
+	}
+	if len(approved) == 0 {
+		return failed, nil
+	}
+	if err := r.store.ApproveFrozen(ctx, current, ds, approved...); err != nil {
+		return nil, err
 	}
 	r.current.Store(ds)
-	return nil
+	return failed, nil
 }
 
 // Reject undoes a pending change in Linear, marks it rejected and writes a note

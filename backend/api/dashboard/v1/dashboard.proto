@@ -82,6 +82,16 @@ service FreezeService {
       body: "*"
     };
   }
+  // Approves several changes in one step. The ones that can be approved are
+  // saved together; each of the others is listed in failed with the reason the
+  // single approve would give, and stays pending. Replies 409 SYNC_RUNNING while
+  // a sync runs; then none is approved.
+  rpc ApproveFrozenChanges(ApproveFrozenChangesRequest) returns (ApproveFrozenChangesResponse) {
+    option (google.api.http) = {
+      post: "/v1/frozen-changes/approve"
+      body: "*"
+    };
+  }
   // Also 502 LINEAR_WRITE_FAILED when Linear refused the undo (nothing changed),
   // and 502 NOTE_FAILED when the undo worked but the note could not be written.
   rpc RejectFrozenChange(RejectFrozenChangeRequest) returns (RejectFrozenChangeResponse) {
@@ -568,6 +578,21 @@ message RejectFrozenChangeRequest {
 // Both decisions reply with the lists after the decision.
 message ApproveFrozenChangeResponse {
   ListFrozenChangesResponse changes = 1;
+}
+
+message ApproveFrozenChangesRequest {
+  repeated int64 ids = 1;
+}
+
+message FrozenChangeFailure {
+  int64 id = 1;
+  string reason = 2;  // an error reason, e.g. CHANGE_DECIDED
+  string message = 3;
+}
+
+message ApproveFrozenChangesResponse {
+  ListFrozenChangesResponse changes = 1;
+  repeated FrozenChangeFailure failed = 2;
 }
 
 message RejectFrozenChangeResponse {

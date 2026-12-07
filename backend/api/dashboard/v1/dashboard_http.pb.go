@@ -652,6 +652,7 @@ func (c *DashboardServiceHTTPClientImpl) ListUntaggedProjects(ctx context.Contex
 }
 
 const OperationFreezeServiceApproveFrozenChange = "/dashboard.v1.FreezeService/ApproveFrozenChange"
+const OperationFreezeServiceApproveFrozenChanges = "/dashboard.v1.FreezeService/ApproveFrozenChanges"
 const OperationFreezeServiceListFrozenChanges = "/dashboard.v1.FreezeService/ListFrozenChanges"
 const OperationFreezeServiceRejectFrozenChange = "/dashboard.v1.FreezeService/RejectFrozenChange"
 
@@ -659,6 +660,11 @@ type FreezeServiceHTTPServer interface {
 	// ApproveFrozenChange Replies 409 SYNC_RUNNING while a sync runs, 409 CHANGE_DECIDED when it is
 	// no longer pending, 409 CHANGE_STALE when its task or project is gone.
 	ApproveFrozenChange(context.Context, *ApproveFrozenChangeRequest) (*ApproveFrozenChangeResponse, error)
+	// ApproveFrozenChanges Approves several changes in one step. The ones that can be approved are
+	// saved together; each of the others is listed in failed with the reason the
+	// single approve would give, and stays pending. Replies 409 SYNC_RUNNING while
+	// a sync runs; then none is approved.
+	ApproveFrozenChanges(context.Context, *ApproveFrozenChangesRequest) (*ApproveFrozenChangesResponse, error)
 	ListFrozenChanges(context.Context, *ListFrozenChangesRequest) (*ListFrozenChangesResponse, error)
 	// RejectFrozenChange Also 502 LINEAR_WRITE_FAILED when Linear refused the undo (nothing changed),
 	// and 502 NOTE_FAILED when the undo worked but the note could not be written.
@@ -669,6 +675,7 @@ func RegisterFreezeServiceHTTPServer(s *http.Server, srv FreezeServiceHTTPServer
 	r := s.Route("/")
 	r.Handle("GET", "/v1/frozen-changes", _FreezeService_ListFrozenChanges0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/frozen-changes/{id}/approve", _FreezeService_ApproveFrozenChange0_HTTP_Handler(srv))
+	r.Handle("POST", "/v1/frozen-changes/approve", _FreezeService_ApproveFrozenChanges0_HTTP_Handler(srv))
 	r.Handle("POST", "/v1/frozen-changes/{id}/reject", _FreezeService_RejectFrozenChange0_HTTP_Handler(srv))
 }
 
@@ -713,6 +720,25 @@ func _FreezeService_ApproveFrozenChange0_HTTP_Handler(srv FreezeServiceHTTPServe
 	}
 }
 
+func _FreezeService_ApproveFrozenChanges0_HTTP_Handler(srv FreezeServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ApproveFrozenChangesRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationFreezeServiceApproveFrozenChanges)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ApproveFrozenChanges(ctx, req.(*ApproveFrozenChangesRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ApproveFrozenChangesResponse)
+		return ctx.Result(200, reply)
+	}
+}
+
 func _FreezeService_RejectFrozenChange0_HTTP_Handler(srv FreezeServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in RejectFrozenChangeRequest
@@ -739,6 +765,11 @@ type FreezeServiceHTTPClient interface {
 	// ApproveFrozenChange Replies 409 SYNC_RUNNING while a sync runs, 409 CHANGE_DECIDED when it is
 	// no longer pending, 409 CHANGE_STALE when its task or project is gone.
 	ApproveFrozenChange(ctx context.Context, req *ApproveFrozenChangeRequest, opts ...http.CallOption) (rsp *ApproveFrozenChangeResponse, err error)
+	// ApproveFrozenChanges Approves several changes in one step. The ones that can be approved are
+	// saved together; each of the others is listed in failed with the reason the
+	// single approve would give, and stays pending. Replies 409 SYNC_RUNNING while
+	// a sync runs; then none is approved.
+	ApproveFrozenChanges(ctx context.Context, req *ApproveFrozenChangesRequest, opts ...http.CallOption) (rsp *ApproveFrozenChangesResponse, err error)
 	ListFrozenChanges(ctx context.Context, req *ListFrozenChangesRequest, opts ...http.CallOption) (rsp *ListFrozenChangesResponse, err error)
 	// RejectFrozenChange Also 502 LINEAR_WRITE_FAILED when Linear refused the undo (nothing changed),
 	// and 502 NOTE_FAILED when the undo worked but the note could not be written.
@@ -763,6 +794,27 @@ func (c *FreezeServiceHTTPClientImpl) ApproveFrozenChange(ctx context.Context, i
 		http.Accept("application/protojson"),
 		http.ContentType("application/protojson"),
 		http.Operation(OperationFreezeServiceApproveFrozenChange),
+		http.PathTemplate(pattern),
+	}, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ApproveFrozenChanges Approves several changes in one step. The ones that can be approved are
+// saved together; each of the others is listed in failed with the reason the
+// single approve would give, and stays pending. Replies 409 SYNC_RUNNING while
+// a sync runs; then none is approved.
+func (c *FreezeServiceHTTPClientImpl) ApproveFrozenChanges(ctx context.Context, in *ApproveFrozenChangesRequest, opts ...http.CallOption) (*ApproveFrozenChangesResponse, error) {
+	var out ApproveFrozenChangesResponse
+	pattern := "/v1/frozen-changes/approve"
+	path := http.BuildPath(pattern, in)
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationFreezeServiceApproveFrozenChanges),
 		http.PathTemplate(pattern),
 	}, opts...)
 	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)

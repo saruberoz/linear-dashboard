@@ -117,15 +117,17 @@ func (s *Store) Replace(ctx context.Context, stored, ds *report.Dataset, frozen 
 	return written, err
 }
 
-// ApproveFrozen stores ds, the copy with the approved change applied, and marks
-// the change approved, in one transaction. stored must be the copy the store
-// holds now: only the rows that differ between the two are written.
-// ErrNotPending: it was decided already.
-func (s *Store) ApproveFrozen(ctx context.Context, stored, ds *report.Dataset, id int64) error {
+// ApproveFrozen stores ds, the copy with the approved changes applied, and
+// marks the changes approved, in one transaction. stored must be the copy the
+// store holds now: only the rows that differ between the two are written.
+// ErrNotPending: one was decided already, and nothing is written.
+func (s *Store) ApproveFrozen(ctx context.Context, stored, ds *report.Dataset, ids ...int64) error {
 	defer s.cache.changed()
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := decide(ctx, tx, id, "approved", ""); err != nil {
-			return err
+		for _, id := range ids {
+			if err := decide(ctx, tx, id, "approved", ""); err != nil {
+				return err
+			}
 		}
 		_, err := writeChanges(ctx, tx, stored, ds)
 		return err

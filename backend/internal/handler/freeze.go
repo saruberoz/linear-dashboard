@@ -32,11 +32,32 @@ func (h *Dashboard) ListFrozenChanges(ctx context.Context, _ *pb.ListFrozenChang
 }
 
 func (h *Dashboard) ApproveFrozenChange(ctx context.Context, req *pb.ApproveFrozenChangeRequest) (*pb.ApproveFrozenChangeResponse, error) {
-	if err := h.runner.Approve(ctx, req.GetId()); err != nil {
+	failed, err := h.runner.Approve(ctx, req.GetId())
+	if err == nil {
+		err = failed[req.GetId()]
+	}
+	if err != nil {
 		return nil, decisionError(err)
 	}
 	lists, err := h.frozenLists(ctx)
 	return &pb.ApproveFrozenChangeResponse{Changes: lists}, err
+}
+
+func (h *Dashboard) ApproveFrozenChanges(ctx context.Context, req *pb.ApproveFrozenChangesRequest) (*pb.ApproveFrozenChangesResponse, error) {
+	failed, err := h.runner.Approve(ctx, req.GetIds()...)
+	if err != nil {
+		return nil, decisionError(err)
+	}
+	res := &pb.ApproveFrozenChangesResponse{}
+	for _, id := range req.GetIds() {
+		if e := failed[id]; e != nil {
+			ke := kerrors.FromError(decisionError(e))
+			res.Failed = append(res.Failed, &pb.FrozenChangeFailure{Id: id, Reason: ke.Reason, Message: ke.Message})
+			delete(failed, id)
+		}
+	}
+	res.Changes, err = h.frozenLists(ctx)
+	return res, err
 }
 
 func (h *Dashboard) RejectFrozenChange(ctx context.Context, req *pb.RejectFrozenChangeRequest) (*pb.RejectFrozenChangeResponse, error) {

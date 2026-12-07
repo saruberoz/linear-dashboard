@@ -167,6 +167,17 @@ var ErrChangeTarget = errors.New("report: the changed task or project is no long
 // WithChange returns a copy of d with an approved change applied and every
 // derived field recomputed. d itself is left untouched.
 func (d *Dataset) WithChange(c FrozenChange) (*Dataset, error) {
+	ds, errs := d.WithChanges([]FrozenChange{c})
+	if errs[0] != nil {
+		return nil, errs[0]
+	}
+	return ds, nil
+}
+
+// WithChanges returns a copy of d with the approved changes applied, in order,
+// and every derived field recomputed once. errs[i] says why changes[i] could not
+// be applied; those are left out and the rest still apply. d is left untouched.
+func (d *Dataset) WithChanges(changes []FrozenChange) (*Dataset, []error) {
 	tasks := slices.Clone(d.Tasks)
 	projects := make([]Project, 0, len(d.Projects))
 	for _, p := range d.Projects {
@@ -174,25 +185,35 @@ func (d *Dataset) WithChange(c FrozenChange) (*Dataset, error) {
 		p.InitiativeIDs = slices.Clone(p.InitiativeIDs)
 		projects = append(projects, p)
 	}
+	errs := make([]error, len(changes))
+	for i, c := range changes {
+		errs[i] = apply(c, tasks, projects)
+	}
+	Derive(tasks, d.Teams, d.Labels)
+	return NewDataset(d.SyncedAt, mapValues(d.Teams), mapValues(d.Users), mapValues(d.Labels),
+		derefValues(d.Initiatives), projects, tasks), errs
+}
+
+func apply(c FrozenChange, tasks []Task, projects []Project) error {
 	switch c.Kind {
 	case ChangeEstimate, ChangeProject:
 		i := slices.IndexFunc(tasks, func(t Task) bool { return t.ID == c.TaskID })
 		if i < 0 {
-			return nil, ErrChangeTarget
+			return ErrChangeTarget
 		}
 		if c.Kind == ChangeProject {
 			tasks[i].ProjectID = c.New
-			break
+			return nil
 		}
 		e, err := ParseEstimate(c.New)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		tasks[i].Estimate = e
 	case ChangeInitiative:
 		i := slices.IndexFunc(projects, func(p Project) bool { return p.ID == c.ProjectID })
 		if i < 0 {
-			return nil, ErrChangeTarget
+			return ErrChangeTarget
 		}
 		ids := slices.DeleteFunc(projects[i].InitiativeIDs, func(id string) bool { return id == c.InitiativeID })
 		if c.New == Linked {
@@ -200,11 +221,9 @@ func (d *Dataset) WithChange(c FrozenChange) (*Dataset, error) {
 		}
 		projects[i].InitiativeIDs = ids
 	default:
-		return nil, fmt.Errorf("report: unknown change kind %q", c.Kind)
+		return fmt.Errorf("report: unknown change kind %q", c.Kind)
 	}
-	Derive(tasks, d.Teams, d.Labels)
-	return NewDataset(d.SyncedAt, mapValues(d.Teams), mapValues(d.Users), mapValues(d.Labels),
-		derefValues(d.Initiatives), projects, tasks), nil
+	return nil
 }
 
 func mapValues[T any](m map[string]T) []T {
