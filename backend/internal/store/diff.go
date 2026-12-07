@@ -13,8 +13,9 @@ import (
 )
 
 // writeChanges brings the stored workspace from stored to ds by writing only the
-// rows that differ, instead of rewriting every table.
-func writeChanges(ctx context.Context, tx pgx.Tx, stored, ds *report.Dataset) error {
+// rows that differ, instead of rewriting every table. It returns how many rows
+// it wrote or deleted.
+func writeChanges(ctx context.Context, tx pgx.Tx, stored, ds *report.Dataset) (int, error) {
 	before := copies(stored)
 	b := &pgx.Batch{}
 	for i, after := range copies(ds) {
@@ -33,16 +34,16 @@ func writeChanges(ctx context.Context, tx pgx.Tx, stored, ds *report.Dataset) er
 		}
 	}
 	if b.Len() == 0 {
-		return nil
+		return 0, nil
 	}
 	res := tx.SendBatch(ctx, b)
 	for range b.Len() {
 		if _, err := res.Exec(); err != nil {
 			_ = res.Close()
-			return fmt.Errorf("writing changed rows: %w", err)
+			return 0, fmt.Errorf("writing changed rows: %w", err)
 		}
 	}
-	return res.Close()
+	return b.Len(), res.Close()
 }
 
 // diffRows returns the rows of after that are new or changed, and the keys of

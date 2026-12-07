@@ -244,9 +244,11 @@ func (r *Runner) run(ctx context.Context, trigger string) (map[string]int, error
 		stats["changed_tasks"] = changed
 	}
 	stats["frozen_held"] = len(held)
-	if err := r.store.Replace(ctx, ds, store.FrozenUpdate{Held: held, Rechecked: rechecked}); err != nil {
+	written, err := r.store.Replace(ctx, current, ds, store.FrozenUpdate{Held: held, Rechecked: rechecked})
+	if err != nil {
 		return stats, err
 	}
+	stats["rows_written"] = written
 	r.current.Store(ds)
 	return stats, nil
 }

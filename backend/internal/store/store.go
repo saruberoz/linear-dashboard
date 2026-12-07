@@ -96,14 +96,25 @@ type FrozenUpdate struct {
 
 // Replace swaps the stored workspace for ds and records the frozen changes in
 // one transaction: readers see either the previous copy or the new one, never a mix.
-func (s *Store) Replace(ctx context.Context, ds *report.Dataset, frozen FrozenUpdate) error {
+// stored is the copy the store holds now, and only the rows that differ from it
+// are written; nil (nothing stored yet) rewrites every table. It returns how
+// many rows were written.
+func (s *Store) Replace(ctx context.Context, stored, ds *report.Dataset, frozen FrozenUpdate) (int, error) {
 	defer s.cache.changed()
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := replaceTx(ctx, tx, ds); err != nil {
+	var written int
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var err error
+		if stored == nil {
+			written, err = replaceTx(ctx, tx, ds)
+		} else {
+			written, err = writeChanges(ctx, tx, stored, ds)
+		}
+		if err != nil {
 			return err
 		}
 		return recordFrozen(ctx, tx, frozen)
 	})
+	return written, err
 }
 
 // ApproveFrozen stores ds, the copy with the approved change applied, and marks
@@ -116,7 +127,8 @@ func (s *Store) ApproveFrozen(ctx context.Context, stored, ds *report.Dataset, i
 		if err := decide(ctx, tx, id, "approved", ""); err != nil {
 			return err
 		}
-		return writeChanges(ctx, tx, stored, ds)
+		_, err := writeChanges(ctx, tx, stored, ds)
+		return err
 	})
 }
 
@@ -268,19 +280,22 @@ func queryFrozen(ctx context.Context, q querier, where string, args ...any) ([]F
 	})
 }
 
-func replaceTx(ctx context.Context, tx pgx.Tx, ds *report.Dataset) error {
+func replaceTx(ctx context.Context, tx pgx.Tx, ds *report.Dataset) (int, error) {
 	for _, table := range []string{"issue_labels", "issues", "initiative_projects", "project_labels", "project_teams",
 		"projects", "initiatives", "labels", "users", "teams"} {
 		if _, err := tx.Exec(ctx, "DELETE FROM "+table+" WHERE true"); err != nil {
-			return fmt.Errorf("clearing %s: %w", table, err)
+			return 0, fmt.Errorf("clearing %s: %w", table, err)
 		}
 	}
+	written := 0
 	for _, c := range copies(ds) {
-		if _, err := tx.CopyFrom(ctx, pgx.Identifier{c.table}, c.columns, pgx.CopyFromRows(c.rows)); err != nil {
-			return fmt.Errorf("writing %s: %w", c.table, err)
+		n, err := tx.CopyFrom(ctx, pgx.Identifier{c.table}, c.columns, pgx.CopyFromRows(c.rows))
+		if err != nil {
+			return 0, fmt.Errorf("writing %s: %w", c.table, err)
 		}
+		written += int(n)
 	}
-	return nil
+	return written, nil
 }
 
 type tableCopy struct {
